@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APEX — Strategy Research Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/charts.css" />
+  <link rel="stylesheet" href="css/analytics.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Topbar -->
+    <header id="topbar">
+      <div class="topbar-left">
+        <span class="logo">APEX</span>
+        <span class="logo-sub">STRATEGY RESEARCH TERMINAL</span>
+      </div>
+      <nav class="topbar-nav" id="main-nav">
+        <button class="nav-btn active" data-view="strategy">STRATEGY</button>
+        <button class="nav-btn" data-view="backtest">BACKTEST</button>
+        <button class="nav-btn" data-view="results">RESULTS</button>
+        <button class="nav-btn" data-view="analyst">AI ANALYST</button>
+        <button class="nav-btn" data-view="history">HISTORY</button>
+      </nav>
+      <div class="topbar-right">
+        <span class="status-dot" id="status-dot"></span>
+        <span class="status-label" id="status-label">READY</span>
+      </div>
+    </header>
+
+    <!-- Views -->
+    <main id="main-content">
+
+      <!-- STRATEGY VIEW -->
+      <section class="view active" id="view-strategy">
+        <div class="view-grid strategy-grid">
+          <!-- Left: Input -->
+          <div class="panel" id="strategy-input-panel">
+            <div class="panel-header">
+              <span class="panel-title">STRATEGY INPUT</span>
+              <span class="panel-badge">NATURAL LANGUAGE</span>
+            </div>
+            <div class="panel-body">
+              <div class="input-hint">
+                Describe your trading strategy in plain English. Include entry conditions, exit rules, filters, session times, and risk parameters.
+              </div>
+              <textarea
+                id="strategy-text"
+                class="strategy-textarea"
+                placeholder="Example: At the NY session open, look for a breakout above the previous day's high on the 15-minute chart. Only take longs when the 4H trend is bullish (price above 50 EMA). Confirm with above-average volume. Use a stop loss 1 ATR below the breakout candle. Target 2:1 risk-reward. Skip Mondays and Fridays."
+                spellcheck="false"
+              ></textarea>
+              <div class="input-actions">
+                <div class="symbol-row">
+                  <div class="form-group">
+                    <label class="form-label">SYMBOL</label>
+                    <select id="symbol-select" class="form-select">
+                      <option value="EURUSD">EUR/USD</option>
+                      <option value="GBPUSD">GBP/USD</option>
+                      <option value="USDJPY">USD/JPY</option>
+                      <option value="BTCUSD">BTC/USD</option>
+                      <option value="ETHUSD">ETH/USD</option>
+                      <option value="SPY">SPY</option>
+                      <option value="QQQ">QQQ</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">TIMEFRAME</label>
+                    <select id="tf-select" class="form-select">
+                      <option value="1">1m</option>
+                      <option value="5">5m</option>
+                      <option value="15" selected>15m</option>
+                      <option value="30">30m</option>
+                      <option value="60">1H</option>
+                      <option value="240">4H</option>
+                      <option value="1440">1D</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">RANGE</label>
+                    <select id="range-select" class="form-select">
+                      <option value="90">90 days</option>
+                      <option value="180" selected>180 days</option>
+                      <option value="365">1 year</option>
+                      <option value="730">2 years</option>
+                    </select>
+                  </div>
+                </div>
+                <button id="parse-btn" class="btn btn-primary">
+                  <span class="btn-icon">⬡</span>
+                  PARSE STRATEGY
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Parsed Rules -->
+          <div class="panel" id="parsed-rules-panel">
+            <div class="panel-header">
+              <span class="panel-title">INTERPRETED RULES</span>
+              <span class="panel-badge" id="parse-status-badge">AWAITING INPUT</span>
+            </div>
+            <div class="panel-body" id="parsed-rules-body">
+              <div class="empty-state" id="rules-empty">
+                <div class="empty-icon">◈</div>
+                <div class="empty-text">Parse a strategy to see interpreted rules</div>
+              </div>
+              <div id="rules-content" class="hidden">
+                <div id="rules-sections"></div>
+                <div class="rules-actions">
+                  <button id="run-backtest-btn" class="btn btn-execute">
+                    <span class="btn-icon">▶</span>
+                    RUN BACKTEST
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom: Strategy Explanation -->
+          <div class="panel panel-wide" id="explanation-panel">
+            <div class="panel-header">
+              <span class="panel-title">STRATEGY EXPLANATION</span>
+            </div>
+            <div class="panel-body" id="explanation-body">
+              <div class="empty-state" id="explanation-empty">
+                <div class="empty-text">AI explanation appears here after parsing</div>
+              </div>
+              <div id="explanation-content" class="hidden"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BACKTEST VIEW -->
+      <section class="view" id="view-backtest">
+        <div class="view-grid backtest-grid">
+          <!-- Config Panel -->
+          <div class="panel" id="backtest-config-panel">
+            <div class="panel-header">
+              <span class="panel-title">BACKTEST CONFIGURATION</span>
+            </div>
+            <div class="panel-body">
+              <div class="config-grid">
+                <div class="form-group">
+                  <label class="form-label">INITIAL CAPITAL ($)</label>
+                  <input type="number" id="capital-input" class="form-input" value="10000" min="100" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">RISK PER TRADE (%)</label>
+                  <input type="number" id="risk-input" class="form-input" value="1" min="0.1" max="10" step="0.1" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">MAX OPEN POSITIONS</label>
+                  <input type="number" id="max-positions-input" class="form-input" value="1" min="1" max="10" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">COMMISSION (per trade $)</label>
+                  <input type="number" id="commission-input" class="form-input" value="2" min="0" step="0.5" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">SLIPPAGE (pips)</label>
+                  <input type="number" id="slippage-input" class="form-input" value="1" min="0" step="0.5" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">START DATE</label>
+                  <input type="date" id="start-date-input" class="form-input" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">END DATE</label>
+                  <input type="date" id="end-date-input" class="form-input" />
+                </div>
+              </div>
+              <div class="backtest-actions">
+                <button id="execute-backtest-btn" class="btn btn-execute btn-full">
+                  <span id="backtest-btn-text">▶ EXECUTE BACKTEST</span>
+                  <span id="backtest-spinner" class="spinner hidden"></span>
+                </button>
+              </div>
+              <div id="backtest-progress" class="progress-container hidden">
+                <div class="progress-label">
+                  <span id="progress-text">Processing candles...</span>
+                  <span id="progress-pct" class="mono">0%</span>
+                </div>
+                <div class="progress-bar">
+                  <div class="progress-fill" id="progress-fill"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Feed Panel -->
+          <div class="panel" id="backtest-feed-panel">
+            <div class="panel-header">
+              <span class="panel-title">EXECUTION LOG</span>
+              <button class="panel-btn" id="clear-log-btn">CLEAR</button>
+            </div>
+            <div class="panel-body">
+              <div id="execution-log" class="execution-log">
+                <div class="log-entry log-system">System ready. Load a strategy and execute backtest.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULTS VIEW -->
+      <section class="view" id="view-results">
+        <div class="view-grid results-grid">
+          <!-- Metrics Row -->
+          <div class="panel panel-wide" id="metrics-panel">
+            <div class="panel-header">
+              <span class="panel-title">PERFORMANCE METRICS</span>
+              <span class="panel-badge" id="results-symbol-badge">—</span>
+            </div>
+            <div class="panel-body">
+              <div id="metrics-empty" class="empty-state">
+                <div class="empty-icon">◈</div>
+                <div class="empty-text">Run a backtest to see performance metrics</div>
+              </div>
+              <div id="metrics-grid" class="metrics-grid hidden"></div>
+            </div>
+          </div>
+
+          <!-- Equity Curve -->
+          <div class="panel" id="equity-panel">
+            <div class="panel-header">
+              <span class="panel-title">EQUITY CURVE</span>
+              <div class="panel-tabs">
+                <button class="tab-btn active" data-chart="equity">EQUITY</button>
+                <button class="tab-btn" data-chart="drawdown">DRAWDOWN</button>
+              </div>
+            </div>
+            <div class="panel-body chart-panel-body">
+              <canvas id="equity-canvas" class="chart-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Trade Log -->
+          <div class="panel" id="tradelog-panel">
+            <div class="panel-header">
+              <span class="panel-title">TRADE LOG</span>
+              <span class="panel-badge" id="trade-count-badge">0 TRADES</span>
+            </div>
+            <div class="panel-body">
+              <div id="trade-log-empty" class="empty-state">
+                <div class="empty-text">No trades to display</div>
+              </div>
+              <div id="trade-log-container" class="hidden">
+                <div class="trade-log-header">
+                  <span>#</span>
+                  <span>DIRECTION</span>
+                  <span>ENTRY TIME</span>
+                  <span>ENTRY</span>
+                  <span>EXIT</span>
+                  <span>SL</span>
+                  <span>TP</span>
+                  <span>RESULT</span>
+                  <span>PNL</span>
+                  <span>REASON</span>
+                </div>
+                <div id="trade-log-rows"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Monthly Breakdown -->
+          <div class="panel" id="monthly-panel">
+            <div class="panel-header">
+              <span class="panel-title">MONTHLY PERFORMANCE</span>
+            </div>
+            <div class="panel-body">
+              <div id="monthly-empty" class="empty-state">
+                <div class="empty-text">No monthly data</div>
+              </div>
+              <div id="monthly-grid" class="monthly-grid hidden"></div>
+            </div>
+          </div>
+
+          <!-- Win/Loss Distribution -->
+          <div class="panel" id="distribution-panel">
+            <div class="panel-header">
+              <span class="panel-title">TRADE DISTRIBUTION</span>
+            </div>
+            <div class="panel-body chart-panel-body">
+              <canvas id="distribution-canvas" class="chart-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI ANALYST VIEW -->
+      <section class="view" id="view-analyst">
+        <div class="view-grid analyst-grid">
+          <div class="panel panel-wide" id="analyst-panel">
+            <div class="panel-header">
+              <span class="panel-title">AI QUANT ANALYST</span>
+              <span class="panel-badge">POWERED BY CLAUDE</span>
+            </div>
+            <div class="panel-body">
+              <div id="analyst-empty" class="empty-state">
+                <div class="empty-icon">◈</div>
+                <div class="empty-text">Run a backtest to generate AI analysis</div>
+              </div>
+              <div id="analyst-content" class="hidden">
+                <div id="analyst-report"></div>
+                <div class="analyst-input-row">
+                  <input type="text" id="analyst-question" class="form-input" placeholder="Ask the analyst a question about this strategy..." />
+                  <button id="analyst-ask-btn" class="btn btn-primary">ASK</button>
+                </div>
+                <div id="analyst-qa-log"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY VIEW -->
+      <section class="view" id="view-history">
+        <div class="view-grid history-grid">
+          <div class="panel panel-wide" id="history-panel">
+            <div class="panel-header">
+              <span class="panel-title">BACKTEST HISTORY</span>
+              <button class="panel-btn danger" id="clear-history-btn">CLEAR ALL</button>
+            </div>
+            <div class="panel-body">
+              <div id="history-empty" class="empty-state">
+                <div class="empty-icon">◈</div>
+                <div class="empty-text">No previous backtests found</div>
+              </div>
+              <div id="history-list" class="history-list hidden"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
